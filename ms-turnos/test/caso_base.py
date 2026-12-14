@@ -7,6 +7,7 @@ from flask_jwt_extended import create_access_token, decode_token
 from app import create_app, db
 from app.models import Ocupacion, Turno
 from app.services.excepciones import ServicioVehiculosNoDisponible
+from app.services.reloj import Reloj
 
 URL_TURNOS = "/api/v1/turnos"
 URL_DISPONIBILIDAD = f"{URL_TURNOS}/disponibilidad"
@@ -20,6 +21,13 @@ CAMION_DEL_CLIENTE_1 = 60
 CAMION_DEL_CLIENTE_2 = 70
 
 
+def hoy() -> date:
+    # Mismo "hoy" que usa el servicio (hora de Argentina). Con date.today(), dentro
+    # de un contenedor en UTC, entre las 21:00 y las 24:00 "ayer" sería el día
+    # actual del lubricentro y el test de fecha pasada fallaría.
+    return Reloj().ahora().date()
+
+
 def proximo(dia_semana: int) -> date:
     """Próxima fecha que cae en ese día de la semana, entre mañana y 7 días.
 
@@ -28,12 +36,12 @@ def proximo(dia_semana: int) -> date:
 
     :param dia_semana: 0 = lunes ... 6 = domingo (igual que date.weekday()).
     """
-    hoy = date.today()
-    return hoy + timedelta(days=(dia_semana - hoy.weekday() - 1) % 7 + 1)
+    actual = hoy()
+    return actual + timedelta(days=(dia_semana - actual.weekday() - 1) % 7 + 1)
 
 
 def ayer() -> date:
-    return date.today() - timedelta(days=1)
+    return hoy() - timedelta(days=1)
 
 
 class ClienteVehiculosFalso:

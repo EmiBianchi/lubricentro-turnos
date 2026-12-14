@@ -14,7 +14,7 @@ Cada historia y cada tarea técnica se carga como un issue en GitHub.
 | Sprint 2 | Microservicio ms-vehiculos                            | 21/11/2026 | 21/11/2026 |
 | Sprint 3 | Microservicio ms-turnos                               | 22/11/2026 | 22/11/2026 |
 | Sprint 4 | Integración y documentación                           | 23/11/2026 | 23/11/2026 |
-| Sprint 5 | Ajustes según devolución y entrega                    | 24/11/2026 | 25/11/2026 |
+| Sprint 5 | Ajustes según devolución y entrega                    | 09/12/2026 | A definir  |
 
 ## Historias de usuario
 
