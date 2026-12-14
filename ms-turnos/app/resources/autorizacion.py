@@ -20,7 +20,7 @@ def rol_requerido(*roles_permitidos: str):
         def envoltura(*args, **kwargs):
             verify_jwt_in_request()
             if get_jwt().get("rol") not in roles_permitidos:
-                return {"error": "No tiene permisos para esta operación."}, 403
+                return {"error": "No tenés permisos para esta operación."}, 403
             return funcion(*args, **kwargs)
         return envoltura
     return decorador
