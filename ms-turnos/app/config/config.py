@@ -30,6 +30,8 @@ class Config:
     # Misma clave que ms-usuarios: este servicio no emite tokens, solo verifica su
     # firma. Así identifica al cliente sin consultar a ms-usuarios en cada pedido.
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+    # DEBUG, INFO, WARNING o ERROR. Se cambia sin tocar el código.
+    LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
     # Dirección de ms-vehiculos: en Docker es http://ms-vehiculos:5002 y en
     # desarrollo local http://localhost:5002. Solo cambia el entorno, no el código.
     VEHICULOS_URL = os.getenv("VEHICULOS_URL")
@@ -46,6 +48,8 @@ class TestingConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite://"
     # Clave fija para que los tests no dependan del .env de cada máquina.
     JWT_SECRET_KEY = "clave-solo-para-tests-de-al-menos-32-caracteres"
+    # Solo advertencias: una línea por pedido taparía el resultado de los tests.
+    LOG_LEVEL = "WARNING"
     # Nunca se consulta: los tests reemplazan el cliente HTTP por uno simulado.
     VEHICULOS_URL = "http://ms-vehiculos-simulado"
 

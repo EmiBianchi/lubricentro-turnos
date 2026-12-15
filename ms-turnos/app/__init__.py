@@ -7,6 +7,7 @@ from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 
 from app.config import factory, verificar_configuracion
+from app.config.logs import configurar_logs
 
 # Extensiones creadas una sola vez a nivel de módulo y vinculadas a la app en
 # create_app (inyección): cualquier capa las importa sin crear instancias nuevas.
@@ -29,6 +30,7 @@ def create_app(entorno: str | None = None) -> Flask:
     # Antes de inicializar las extensiones: así el error nombra la variable que
     # falta en lugar de fallar más adelante al conectarse a la base.
     verificar_configuracion(app.config)
+    configurar_logs(app, "ms-turnos")
 
     db.init_app(app)
     migrate.init_app(app, db)
