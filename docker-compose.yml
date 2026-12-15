@@ -15,6 +15,8 @@
 x-entorno-usuarios: &entorno-usuarios
   # production: DEBUG apagado, sin el recargador de Flask.
   FLASK_CONTEXT: production
+  # Procesos de Gunicorn por contenedor (factor VIII: concurrencia).
+  WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
   # El host es el nombre del contenedor de la base, no localhost: dentro de un
   # contenedor, localhost es el propio contenedor. Puerto interno 5432.
   DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql_servidor:5432/usuarios_db
@@ -28,6 +30,7 @@ x-entorno-usuarios: &entorno-usuarios
 
 x-entorno-vehiculos: &entorno-vehiculos
   FLASK_CONTEXT: production
+  WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
   DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql_servidor:5432/vehiculos_db
   PUERTO: 5002
   # Una sola variable para los tres servicios: es imposible que las claves
@@ -37,6 +40,7 @@ x-entorno-vehiculos: &entorno-vehiculos
 
 x-entorno-turnos: &entorno-turnos
   FLASK_CONTEXT: production
+  WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
   DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql_servidor:5432/turnos_db
   PUERTO: 5003
   JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Falta JWT_SECRET_KEY en el .env}
@@ -91,8 +95,14 @@ services:
 
   ms-usuarios:
     build: ./ms-usuarios
-    container_name: ms_usuarios
     environment: *entorno-usuarios
+    # Sin container_name: Docker numera las instancias (ms-usuarios-1, -2...) y el
+    # servicio se puede escalar con "docker compose up -d --scale ms-usuarios=2".
+    # Los demás lo encuentran por el nombre del servicio, no del contenedor.
+    # Si el proceso se cae, Docker lo vuelve a levantar.
+    restart: unless-stopped
+    # Margen para que Gunicorn termine los pedidos en curso antes del SIGKILL.
+    stop_grace_period: 15s
     depends_on:
       # La API arranca recién cuando su base quedó migrada.
       usuarios-migraciones:
@@ -123,8 +133,10 @@ services:
 
   ms-vehiculos:
     build: ./ms-vehiculos
-    container_name: ms_vehiculos
     environment: *entorno-vehiculos
+    restart: unless-stopped
+    # Margen para que Gunicorn termine los pedidos en curso antes del SIGKILL.
+    stop_grace_period: 15s
     depends_on:
       # La API arranca recién cuando su base quedó migrada.
       vehiculos-migraciones:
@@ -152,8 +164,10 @@ services:
 
   ms-turnos:
     build: ./ms-turnos
-    container_name: ms_turnos
     environment: *entorno-turnos
+    restart: unless-stopped
+    # Margen para que Gunicorn termine los pedidos en curso antes del SIGKILL.
+    stop_grace_period: 15s
     depends_on:
       # La API arranca recién cuando su base quedó migrada.
       turnos-migraciones:
@@ -175,6 +189,7 @@ services:
   api-gateway:
     # Imagen oficial con versión fija, igual que la de PostgreSQL.
     image: nginx:1.27-alpine
+    restart: unless-stopped
     ports:
       # Único puerto de la API publicado en la computadora: los microservicios
       # solo son accesibles desde la red interna, a través del gateway.
