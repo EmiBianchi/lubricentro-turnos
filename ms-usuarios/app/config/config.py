@@ -41,9 +41,11 @@ class DevelopmentConfig(Config):
 
 class TestingConfig(Config):
     TESTING = True
-    # SQLite en memoria: cada test crea y destruye sus tablas sin depender de
-    # Docker ni ensuciar la base real (tests rápidos, independientes e inocuos).
-    SQLALCHEMY_DATABASE_URI = "sqlite://"
+    # Por defecto SQLite en memoria: cada test crea y destruye sus tablas sin
+    # depender de Docker (tests rápidos, independientes e inocuos). Con
+    # TEST_DATABASE_URL se corren contra PostgreSQL, el mismo motor de producción,
+    # usando una base de pruebas aparte porque cada test borra sus tablas al terminar.
+    SQLALCHEMY_DATABASE_URI = os.getenv("TEST_DATABASE_URL", "sqlite://")
     # Clave fija para que los tests no dependan del .env de cada máquina.
     JWT_SECRET_KEY = "clave-solo-para-tests-de-al-menos-32-caracteres"
     # Solo advertencias: una línea por pedido taparía el resultado de los tests.
