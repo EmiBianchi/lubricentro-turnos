@@ -35,6 +35,10 @@ class Config:
     # Dirección de ms-vehiculos: en Docker es http://ms-vehiculos:5002 y en
     # desarrollo local http://localhost:5002. Solo cambia el entorno, no el código.
     VEHICULOS_URL = os.getenv("VEHICULOS_URL")
+    # Circuit Breaker hacia ms-vehiculos: cuántas fallas seguidas lo abren y cuántos
+    # segundos espera antes de volver a probar. Ajustables sin tocar el código.
+    VEHICULOS_FALLAS_PARA_ABRIR = int(os.getenv("VEHICULOS_FALLAS_PARA_ABRIR", "3"))
+    VEHICULOS_SEGUNDOS_ABIERTO = float(os.getenv("VEHICULOS_SEGUNDOS_ABIERTO", "30"))
 
 
 class DevelopmentConfig(Config):

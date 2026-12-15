@@ -3,6 +3,7 @@ from abc import ABC, abstractmethod
 
 import requests
 
+from app.services.circuit_breaker import CircuitBreaker, CircuitoAbierto
 from app.services.excepciones import ServicioVehiculosNoDisponible
 
 registro = logging.getLogger(__name__)
@@ -47,3 +48,22 @@ class ClienteVehiculosHTTP(ClienteVehiculos):
             raise ServicioVehiculosNoDisponible() from error
         return next((vehiculo for vehiculo in respuesta.json() if vehiculo["id"] == vehiculo_id),
                     None)
+
+
+class ClienteVehiculosProtegido(ClienteVehiculos):
+    """Agrega un Circuit Breaker a cualquier ClienteVehiculos (patrón Decorator).
+
+    Envuelve al cliente HTTP sin modificarlo, y TurnoService sigue recibiendo la
+    misma abstracción: no se entera de si la consulta está protegida o no.
+    """
+
+    def __init__(self, cliente: ClienteVehiculos, circuito: CircuitBreaker):
+        self._cliente = cliente
+        self._circuito = circuito
+
+    def obtener_vehiculo(self, vehiculo_id: int, token: str) -> dict | None:
+        try:
+            return self._circuito.llamar(self._cliente.obtener_vehiculo, vehiculo_id, token)
+        except CircuitoAbierto as error:
+            # Para el cliente es el mismo caso que un timeout (503), pero sin la espera.
+            raise ServicioVehiculosNoDisponible() from error
