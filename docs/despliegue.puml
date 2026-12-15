@@ -1,0 +1,57 @@
+@startuml despliegue
+title Despliegue con docker compose (red lubricentro_red)
+skinparam componentStyle rectangle
+
+actor "Cliente\n(Postman / Thunder Client)" as Cliente
+
+node "Computadora con Docker" {
+  node "red lubricentro_red" {
+    component "api-gateway\nnginx:1.27-alpine\n(puerto 80)" as GW
+
+    node "ms-usuarios\n(Gunicorn :5001)" as MU
+    node "ms-vehiculos\n(Gunicorn :5002)" as MV
+    node "ms-turnos\n(Gunicorn :5003)" as MT
+
+    component "usuarios-migraciones\nflask db upgrade + flask crear-admin" as JU
+    component "vehiculos-migraciones\nflask db upgrade" as JV
+    component "turnos-migraciones\nflask db upgrade" as JT
+
+    database "postgresql_servidor\npostgres:16.2-bullseye" as PG {
+      database "usuarios_db" as DBU
+      database "vehiculos_db" as DBV
+      database "turnos_db" as DBT
+    }
+  }
+}
+
+Cliente --> GW : HTTP :8080\n/api/v1/...
+GW --> MU : /usuarios, /auth
+GW --> MV : /vehiculos
+GW --> MT : /turnos
+MT --> MV : GET /api/v1/vehiculos\n(Circuit Breaker)
+
+MU --> DBU
+MV --> DBV
+MT --> DBT
+
+JU ..> DBU : una vez por despliegue
+JV ..> DBV : una vez por despliegue
+JT ..> DBT : una vez por despliegue
+
+note right of GW
+  Único puerto publicado (8080).
+  Agrega X-Request-ID a cada pedido.
+end note
+
+note bottom of PG
+  Database per Service: cada microservicio
+  solo accede a su propia base.
+  Puerto 5433 publicado solo para DBeaver.
+end note
+
+note left of MU
+  Cada servicio expone GET /api/v1/health:
+  Docker lo usa como healthcheck y el
+  gateway espera a que estén "healthy".
+end note
+@enduml

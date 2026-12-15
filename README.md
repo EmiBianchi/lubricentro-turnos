@@ -3,20 +3,32 @@
 Proyecto de la materia **Desarrollo de Software**.
 
 Sistema de gestión de turnos para un lubricentro con 2 boxes, desarrollado
-con arquitectura de **microservicios**, metodología **TDD** y principios
-**SOLID, DRY, KISS y YAGNI**.
+con arquitectura de **microservicios**, metodología **TDD**, principios
+**SOLID, DRY, KISS y YAGNI**, patrones de microservicios y los **12 factores**.
+
+| Tema | Documento |
+|---|---|
+| Patrones de microservicios (API Gateway, Circuit Breaker, Health Check, ...) | [docs/patrones-microservicios.md](docs/patrones-microservicios.md) |
+| Cumplimiento de los 12 factores, factor por factor | [docs/12-factores.md](docs/12-factores.md) |
+| Dónde se aplica TDD, DRY, KISS, SOLID y YAGNI | [docs/principios.md](docs/principios.md) |
 
 ## Microservicios
 
-| Servicio      | Responsabilidad                              | Puerto | Base de datos  |
-|---------------|----------------------------------------------|--------|----------------|
-| ms-usuarios   | Registro, login (JWT) y roles                | 5001   | `usuarios_db`  |
-| ms-vehiculos  | Vehículos de cada cliente                    | 5002   | `vehiculos_db` |
-| ms-turnos     | Disponibilidad, reserva y cancelación        | 5003   | `turnos_db`    |
+| Servicio      | Responsabilidad                              | Puerto interno | Base de datos  |
+|---------------|----------------------------------------------|----------------|----------------|
+| api-gateway   | Único punto de entrada; deriva cada ruta     | 8080 (público) | —              |
+| ms-usuarios   | Registro, login (JWT) y roles                | 5001           | `usuarios_db`  |
+| ms-vehiculos  | Vehículos de cada cliente                    | 5002           | `vehiculos_db` |
+| ms-turnos     | Disponibilidad, reserva y cancelación        | 5003           | `turnos_db`    |
 
+- El cliente solo habla con el **API Gateway** (`http://localhost:8080`); los microservicios no publican puertos.
 - Cada microservicio tiene su propia base de datos dentro de un único servidor PostgreSQL.
 - ms-usuarios emite el token JWT; ms-vehiculos y ms-turnos lo verifican con la misma clave, sin consultar a ms-usuarios.
 - Al reservar, ms-turnos le consulta por HTTP a ms-vehiculos si el vehículo pertenece al cliente y de qué tipo es.
+  La consulta está protegida por un **Circuit Breaker**: si ms-vehiculos falla 3 veces seguidas, ms-turnos responde 503 al instante durante 30 s.
+- Cada servicio expone `GET /api/v1/health` (Health Check), escribe sus logs en la salida estándar y corre con Gunicorn.
+
+Diagrama de despliegue: [docs/despliegue.puml](docs/despliegue.puml).
 
 ## Reglas de negocio
 
@@ -28,17 +40,18 @@ con arquitectura de **microservicios**, metodología **TDD** y principios
 
 ## Tecnologías
 
-Python 3.12, Flask, SQLAlchemy, Flask-Migrate, Marshmallow, Flask-JWT-Extended, PostgreSQL 16, Docker.
+Python 3.12, Flask, SQLAlchemy, Flask-Migrate, Marshmallow, Flask-JWT-Extended, Gunicorn, PostgreSQL 16, nginx (API Gateway), Docker.
 
 ## Estructura del repositorio
 
 ```
 lubricentro-turnos/
-├── docker-compose.yml        # Sistema completo: base + 3 microservicios
+├── docker-compose.yml        # Sistema completo: base, migraciones, 3 microservicios y gateway
 ├── .env.example              # Variables para docker-compose.yml
-├── docker/postgres/          # Solo la base de datos (desarrollo local)
-├── docs/                     # Requerimientos, historias y diagramas PlantUML
-├── scripts/                  # Verificación de la integración
+├── docker/postgres/          # Base de datos (también se puede levantar sola)
+├── docker/nginx/             # Configuración del API Gateway
+├── docs/                     # Requerimientos, historias, patrones, 12 factores y diagramas
+├── scripts/                  # Verificación de la integración y fijado de versiones
 ├── ms-usuarios/              # Cada microservicio: app/, test/, migrations/,
 ├── ms-vehiculos/             #   Dockerfile, requirements.txt y .env.example
 └── ms-turnos/
@@ -54,7 +67,7 @@ lubricentro-turnos/
 | VS Code (opcional) | Editor; extensiones Python, Docker y PlantUML | —                   |
 
 Docker Desktop tiene que estar **abierto** (ícono de la ballena sin errores) antes de usar cualquier comando `docker`.
-Los puertos 5001, 5002, 5003 y 5433 de la computadora deben estar libres.
+Los puertos 8080 (API Gateway) y 5433 (PostgreSQL) de la computadora deben estar libres.
 
 ## Cómo levantar el sistema (Docker)
 
@@ -95,14 +108,18 @@ Los comandos son para la terminal **CMD** de Windows y se ejecutan en la carpeta
    docker compose up -d --build
    ```
 
-   La primera vez tarda unos minutos (descarga Python y PostgreSQL e instala las librerías).
-   Cada microservicio aplica sus migraciones al arrancar, y ms-usuarios crea los roles y el administrador del `.env`.
+   La primera vez tarda unos minutos (descarga Python, PostgreSQL y nginx e instala las librerías).
+   El orden lo resuelve Docker: primero la base; después los procesos `*-migraciones`, que aplican las
+   migraciones (y en ms-usuarios crean los roles y el administrador del `.env`) y terminan; recién entonces
+   arrancan los microservicios y, cuando los tres están sanos, el API Gateway.
 
-5. Comprobar que los 4 contenedores estén en estado `running` (la base, además, `healthy`):
+5. Comprobar que la base y los 3 microservicios estén `healthy` y el gateway `running`:
 
    ```cmd
    docker compose ps
    ```
+
+   Con `docker compose ps -a` también se ven los 3 procesos de migración en estado `Exited (0)` (terminaron bien).
 
 6. Verificar que los microservicios se comuniquen entre sí:
 
@@ -110,7 +127,8 @@ Los comandos son para la terminal **CMD** de Windows y se ejecutan en la carpeta
    python scripts\verificar_integracion.py
    ```
 
-   Registra un cliente, inicia sesión, carga un vehículo y reserva un turno. La reserva solo funciona si ms-turnos
+   Consulta el health check de los tres servicios y, a través del gateway, registra un cliente, inicia sesión,
+   carga un vehículo y reserva un turno. La reserva solo funciona si ms-turnos
    consigue los datos del vehículo desde ms-vehiculos. Al final cancela el turno y da de baja el vehículo de prueba.
    Debe terminar con: `Integración verificada: ms-turnos se comunica correctamente con ms-vehiculos.`
 
@@ -118,19 +136,40 @@ Los comandos son para la terminal **CMD** de Windows y se ejecutan en la carpeta
 
 | Acción                                   | Comando                                  |
 |------------------------------------------|------------------------------------------|
-| Ver los registros (logs) de un servicio  | `docker compose logs -f ms-turnos`       |
+| Ver los logs de todos los servicios      | `docker compose logs -f`                 |
+| Ver los logs de un servicio              | `docker compose logs -f ms-turnos`       |
+| Estado de un servicio (health check)     | Abrir `http://localhost:8080/api/v1/health/turnos` en el navegador |
 | Detener todo (conserva los datos)        | `docker compose down`                    |
 | Volver a levantar tras cambiar el código | `docker compose up -d --build`           |
 | Detener un solo servicio                 | `docker compose stop ms-vehiculos`       |
+| Escalar un servicio a 2 instancias       | `docker compose up -d --scale ms-vehiculos=2` y después `docker compose restart api-gateway` |
+| Crear el administrador a mano            | `docker compose run --rm ms-usuarios flask crear-admin` |
+
+Para ver el Circuit Breaker: con el sistema levantado, `docker compose stop ms-vehiculos` y reservar un turno
+varias veces. Las primeras respuestas 503 tardan unos segundos; después de 3 fallas seguidas el 503 es inmediato
+y en `docker compose logs ms-turnos` aparece `Circuito de ms-vehiculos abierto`. Cada proceso de Gunicorn tiene
+su propio circuito, así que con 2 procesos pueden hacer falta hasta 6 intentos. Con `docker compose start ms-vehiculos`,
+pasados 30 s las reservas vuelven a funcionar.
 
 Los datos quedan en `docker/postgres/data` y sobreviven a `docker compose down`. Para empezar con la base vacía,
 detener todo y borrar esa carpeta.
 
-### Desarrollo local sin Docker para los microservicios
+### Desarrollo diario
 
-Para programar con recarga automática se puede levantar solo la base con `docker/postgres` y ejecutar cada
-microservicio con `python app.py` (cada uno con su propio `.env`, copiado de su `.env.example`).
-Ver el apartado de tests para crear el entorno virtual.
+El desarrollo usa el mismo `docker-compose.yml`, las mismas imágenes y la misma versión de PostgreSQL que
+producción (factor X): tras cambiar el código, `docker compose up -d --build`.
+
+Para depurar un microservicio con el servidor de Flask (recarga automática) se puede levantar solo la base
+con `docker/postgres` y, en la carpeta del microservicio, con su propio `.env` (copiado de su `.env.example`)
+y el entorno virtual activado:
+
+```cmd
+flask db upgrade
+flask crear-admin
+python app.py
+```
+
+(`flask crear-admin` solo en ms-usuarios; ver el apartado de tests para crear el entorno virtual).
 
 ## Cómo ejecutar los tests
 
@@ -160,6 +199,13 @@ Los tests usan SQLite en memoria y simulan a ms-vehiculos: **no necesitan Docker
 
    Cada ejecución debe terminar con `OK`.
 
+3. Si se agrega o actualiza una librería, volver a fijar las versiones exactas en los `requirements.txt`
+   (con el entorno virtual activado y las librerías instaladas):
+
+   ```cmd
+   python scripts\fijar_versiones.py
+   ```
+
 También se pueden ejecutar dentro de los contenedores, con el sistema levantado:
 
 ```cmd
@@ -168,7 +214,7 @@ docker compose exec ms-turnos python -m unittest discover -s test
 
 ## Endpoints disponibles
 
-Todas las rutas empiezan con `http://localhost:<puerto>/api/v1`. Los cuerpos son JSON.
+Todas las rutas empiezan con `http://localhost:8080/api/v1` (el API Gateway). Los cuerpos son JSON.
 Las rutas protegidas requieren el encabezado `Authorization: Bearer <token>`, con el token que devuelve el login.
 
 | Acceso  | Significado                                                       |
@@ -177,7 +223,7 @@ Las rutas protegidas requieren el encabezado `Authorization: Bearer <token>`, co
 | Token   | Cualquier usuario con token válido; sin token o vencido → 401     |
 | Admin   | Solo rol admin; con token de cliente → 403                        |
 
-### ms-usuarios — puerto 5001
+### ms-usuarios
 
 | Método | Ruta                | Acceso  | Descripción                               | Cuerpo / parámetros                   | Respuesta OK |
 |--------|---------------------|---------|-------------------------------------------|---------------------------------------|--------------|
@@ -186,7 +232,7 @@ Las rutas protegidas requieren el encabezado `Authorization: Bearer <token>`, co
 | GET    | `/usuarios/perfil`  | Token   | Datos del dueño del token (HU-03)         | —                                     | 200          |
 | GET    | `/usuarios`         | Admin   | Listar todos los usuarios (HU-04)         | —                                     | 200          |
 
-### ms-vehiculos — puerto 5002
+### ms-vehiculos
 
 | Método | Ruta               | Acceso | Descripción                              | Cuerpo / parámetros                                  | Respuesta OK |
 |--------|--------------------|--------|------------------------------------------|------------------------------------------------------|--------------|
@@ -197,7 +243,7 @@ Las rutas protegidas requieren el encabezado `Authorization: Bearer <token>`, co
 
 `tipo`: `moto`, `auto`, `camioneta` o `camion`. `patente`: 6 o 7 letras y números (ej. `AB123CD`).
 
-### ms-turnos — puerto 5003
+### ms-turnos
 
 | Método | Ruta                                   | Acceso | Descripción                                   | Cuerpo / parámetros                          | Respuesta OK |
 |--------|----------------------------------------|--------|-----------------------------------------------|----------------------------------------------|--------------|
@@ -208,7 +254,14 @@ Las rutas protegidas requieren el encabezado `Authorization: Bearer <token>`, co
 | GET    | `/turnos/agenda?fecha=AAAA-MM-DD`      | Admin  | Agenda del día (HU-14)                        | `fecha` en la URL                            | 200          |
 
 Errores de la reserva: 400 (domingo, fecha pasada u horario inválido), 404 (el vehículo no es del cliente),
-409 (sin boxes libres) y 503 (ms-vehiculos no responde).
+409 (sin boxes libres) y 503 (ms-vehiculos no responde o el Circuit Breaker está abierto).
+
+### Health checks (públicos)
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| GET | `/health` | El gateway responde |
+| GET | `/health/usuarios`, `/health/vehiculos`, `/health/turnos` | 200 si el servicio responde y llega a su base; 503 si no |
 
 ## Documentación
 
@@ -216,6 +269,10 @@ Errores de la reserva: 400 (domingo, fecha pasada u horario inválido), 404 (el 
 |---------|-----------|
 | [docs/requerimientos.md](docs/requerimientos.md) | Requerimientos funcionales, no funcionales y reglas de negocio |
 | [docs/historias-de-usuario.md](docs/historias-de-usuario.md) | Historias de usuario, tareas técnicas y plan de sprints |
+| [docs/patrones-microservicios.md](docs/patrones-microservicios.md) | Patrones de microservicios: problema que resuelve cada uno y dónde está |
+| [docs/12-factores.md](docs/12-factores.md) | Cumplimiento de los 12 factores y cómo comprobarlo |
+| [docs/principios.md](docs/principios.md) | Dónde se aplican TDD, DRY, KISS, SOLID y YAGNI |
+| [docs/despliegue.puml](docs/despliegue.puml) | Diagrama de despliegue: gateway, servicios, migraciones y bases |
 | `docs/clases_ms_*.puml` | Diagramas de clases de cada microservicio |
 | [docs/secuencia_reserva_turno_comun.puml](docs/secuencia_reserva_turno_comun.puml) | Secuencia de la reserva de turno común entre microservicios |
 | [docs/secuencia_reserva_turno_camion.puml](docs/secuencia_reserva_turno_camion.puml) | Secuencia de la reserva de turno de camión |
