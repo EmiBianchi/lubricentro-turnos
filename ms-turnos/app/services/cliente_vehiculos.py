@@ -1,8 +1,11 @@
+import logging
 from abc import ABC, abstractmethod
 
 import requests
 
 from app.services.excepciones import ServicioVehiculosNoDisponible
+
+registro = logging.getLogger(__name__)
 
 
 class ClienteVehiculos(ABC):
@@ -40,6 +43,7 @@ class ClienteVehiculosHTTP(ClienteVehiculos):
             )
             respuesta.raise_for_status()
         except requests.RequestException as error:
+            registro.warning("ms-vehiculos no respondió correctamente: %s", error)
             raise ServicioVehiculosNoDisponible() from error
         return next((vehiculo for vehiculo in respuesta.json() if vehiculo["id"] == vehiculo_id),
                     None)

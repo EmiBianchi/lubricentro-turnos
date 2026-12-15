@@ -30,6 +30,8 @@ class Config:
     # Clave con la que se firman los tokens. ms-vehiculos y ms-turnos usan la
     # misma para validarlos sin consultar a ms-usuarios en cada pedido.
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+    # DEBUG, INFO, WARNING o ERROR. Se cambia sin tocar el código.
+    LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=int(os.getenv("JWT_EXPIRA_MINUTOS", "60")))
 
 
@@ -44,6 +46,8 @@ class TestingConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite://"
     # Clave fija para que los tests no dependan del .env de cada máquina.
     JWT_SECRET_KEY = "clave-solo-para-tests-de-al-menos-32-caracteres"
+    # Solo advertencias: una línea por pedido taparía el resultado de los tests.
+    LOG_LEVEL = "WARNING"
 
 
 class ProductionConfig(Config):
