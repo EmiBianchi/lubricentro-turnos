@@ -5,12 +5,15 @@ skinparam sequenceMessageAlign center
 skinparam responseMessageBelowArrow true
 
 actor Cliente
+participant "api-gateway\n(nginx :8080)" as GW
 
 box "ms-turnos" #EEF4FF
   participant "turno_resource" as R
   participant "TurnoService" as S
   participant "GrillaHoraria" as G
   participant "Reloj" as RL
+  participant "ClienteVehiculosProtegido" as CP
+  participant "CircuitBreaker" as CB
   participant "ClienteVehiculosHTTP" as CV
   participant "FabricaReglas" as F
   participant "ReglaTurnoCamion" as RC
@@ -26,9 +29,15 @@ box "ms-vehiculos" #EEFFEE
   database "vehiculos_db" as VDB
 end box
 
-== Pedido del cliente ==
+== Pedido del cliente (único punto de entrada: API Gateway) ==
 
-Cliente -> R : POST /api/v1/turnos\nAuthorization: Bearer <token>\n{vehiculo_id, fecha, hora: "08:00" o "16:30"}
+note over Cliente, GW
+  Las respuestas vuelven al cliente a través del gateway.
+end note
+
+
+Cliente -> GW : POST /api/v1/turnos\nAuthorization: Bearer <token>\n{vehiculo_id, fecha, hora: "08:00" o "16:30"}
+GW -> R : mismo pedido + X-Request-ID\n(red interna: http://ms-turnos:5003)
 R -> R : @jwt_required: verifica firma y vencimiento
 break token ausente, inválido o vencido
   R --> Cliente : 401 {error}
@@ -56,7 +65,15 @@ end
 
 == Comunicación con ms-vehiculos (HTTP + JSON, red lubricentro_red) ==
 
-S -> CV : obtener_vehiculo(vehiculo_id, token)
+S -> CP : obtener_vehiculo(vehiculo_id, token)
+CP -> CB : llamar(ClienteVehiculosHTTP.obtener_vehiculo)
+break circuito abierto: ms-vehiculos falló {VEHICULOS_FALLAS_PARA_ABRIR} veces\nseguidas hace menos de {VEHICULOS_SEGUNDOS_ABIERTO} s
+  CB --> CP : CircuitoAbierto (no se llama a ms-vehiculos)
+  CP --> S : ServicioVehiculosNoDisponible
+  S --> R : ServicioVehiculosNoDisponible
+  R --> Cliente : 503 {error} al instante, sin esperar el timeout
+end
+CB -> CV : obtener_vehiculo(vehiculo_id, token)
 CV -> VR : GET {VEHICULOS_URL}/api/v1/vehiculos\n(en Docker: http://ms-vehiculos:5002)\nAuthorization: Bearer <mismo token>\n(timeout 5 s)
 VR -> VR : @jwt_required con la misma JWT_SECRET_KEY
 VR -> VS : listar_de_usuario(usuario_id del token)
@@ -67,12 +84,18 @@ VRep --> VS : list[Vehiculo]
 VS --> VR : list[Vehiculo]
 VR --> CV : 200 [{id, patente, tipo, marca, ...}]
 break ms-vehiculos caído, sin respuesta en 5 s o con código de error
-  CV --> S : ServicioVehiculosNoDisponible
+  CV --> CB : ServicioVehiculosNoDisponible
+  CB -> CB : suma una falla seguida\n(al llegar al límite abre el circuito)
+  CB --> CP : ServicioVehiculosNoDisponible
+  CP --> S : ServicioVehiculosNoDisponible
   S --> R : ServicioVehiculosNoDisponible
   R --> Cliente : 503 {error}
 end
 CV -> CV : busca vehiculo_id en la lista
-CV --> S : vehículo {id, patente, tipo: "camion"} o None
+CV --> CB : vehículo {id, patente, tipo: "camion"} o None
+CB -> CB : respuesta correcta: reinicia la cuenta\n(si estaba semiabierto, cierra el circuito)
+CB --> CP : vehículo {id, patente, tipo: "camion"} o None
+CP --> S : vehículo {id, patente, tipo: "camion"} o None
 break None: no existe, es de otro cliente o fue dado de baja
   S --> R : VehiculoNoEncontrado
   R --> Cliente : 404 {error}

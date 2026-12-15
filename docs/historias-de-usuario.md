@@ -14,7 +14,7 @@ Cada historia y cada tarea técnica se carga como un issue en GitHub.
 | Sprint 2 | Microservicio ms-vehiculos                            | 21/11/2026 | 21/11/2026 |
 | Sprint 3 | Microservicio ms-turnos                               | 22/11/2026 | 22/11/2026 |
 | Sprint 4 | Integración y documentación                           | 23/11/2026 | 23/11/2026 |
-| Sprint 5 | Ajustes según devolución y entrega                    | 09/12/2026 | A definir  |
+| Sprint 5 | Ajustes según devolución y entrega                    | 09/12/2026 | 15/12/2026 |
 
 ## Historias de usuario
 
@@ -47,4 +47,14 @@ Cada historia y cada tarea técnica se carga como un issue en GitHub.
 | TT-06 | Integración con docker-compose | Levantar los 3 microservicios y la base con un solo comando. | Alta | Alto | 4 | Done |
 | TT-07 | Diagramas de secuencia | Diagramar en PlantUML el flujo de reserva de turno entre microservicios. | Media | Medio | 4 | Done |
 | TT-08 | Documentación final | Completar el README con instrucciones de instalación, ejecución y pruebas. | Alta | Medio | 4 | Done |
-| TT-09 | Ajustes según devolución | Aplicar las correcciones indicadas por el profesor en la revisión de avances. | Alta | Medio | 5 | Todo |
+| TT-09 | Ajustes según devolución | Aplicar las correcciones indicadas por el profesor en la revisión de avances (issue paraguas de TT-10 a TT-19). | Alta | Medio | 5 | Done |
+| TT-10 | Sacar las etiquetas de principios de los comentarios | Quitar (DRY), (SRP), etc. de los comentarios y documentarlos en docs/principios.md. | Alta | Bajo | 5 | Done |
+| TT-11 | Factor III: configuración en el entorno | Una sola DATABASE_URL por servicio y error claro si falta una variable obligatoria. | Alta | Bajo | 5 | Done |
+| TT-12 | Factor XI: logs como flujo de eventos | Logs a la salida estándar con formato común y una línea por pedido. | Alta | Bajo | 5 | Done |
+| TT-13 | Patrón Health Check API | GET /api/v1/health en los 3 servicios y healthcheck en docker-compose. | Alta | Bajo | 5 | Done |
+| TT-14 | Patrón Circuit Breaker | Proteger la consulta de ms-turnos a ms-vehiculos. | Alta | Medio | 5 | Done |
+| TT-15 | Patrón API Gateway | nginx como único punto de entrada (puerto 8080). | Alta | Medio | 5 | Done |
+| TT-16 | Factores V y XII: procesos de administración | Migraciones y flask crear-admin como procesos separados del servidor. | Media | Medio | 5 | Done |
+| TT-17 | Factores VII, VIII y IX: Gunicorn y escalado | Servidor de producción, varios procesos, escalado y apagado ordenado. | Media | Medio | 5 | Done |
+| TT-18 | Factores II y X: dependencias y paridad | Versiones exactas en requirements.txt y tests opcionales contra PostgreSQL. | Media | Bajo | 5 | Done |
+| TT-19 | Documentar patrones y 12 factores | docs/patrones-microservicios.md, docs/12-factores.md, diagrama de despliegue y README. | Alta | Bajo | 5 | Done |

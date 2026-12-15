@@ -56,9 +56,13 @@ de los 2 boxes, respetando el horario de atención y la regla especial de camion
 | RNF-04 | Seguridad: las operaciones requieren un token JWT válido, salvo registro e inicio de sesión.       |
 | RNF-05 | Modularidad: cada microservicio tiene una única responsabilidad y se despliega por separado.       |
 | RNF-06 | Portabilidad: todo el sistema se levanta con Docker, sin instalar PostgreSQL localmente.           |
-| RNF-07 | Configuración: usuarios, contraseñas y claves se leen de archivos .env, nunca del código.          |
+| RNF-07 | Configuración: usuarios, contraseñas, claves y direcciones se leen de variables de entorno (archivos .env), nunca del código. |
 | RNF-08 | Mantenibilidad: el desarrollo sigue TDD y el código aplica SOLID, DRY, KISS y YAGNI.               |
 | RNF-09 | Comunicación: los microservicios intercambian datos en formato JSON sobre HTTP.                    |
+| RNF-10 | Punto único de entrada: el cliente accede a todos los servicios por un API Gateway.                |
+| RNF-11 | Resiliencia: si ms-vehiculos falla repetidamente, ms-turnos responde 503 sin esperar el timeout (Circuit Breaker). |
+| RNF-12 | Observabilidad: cada servicio informa su estado (health check) y escribe sus logs en la salida estándar. |
+| RNF-13 | Despliegue: el sistema cumple los 12 factores (ver docs/12-factores.md).                           |
 
 ## 6. Fuera de alcance (trabajo futuro)
 
