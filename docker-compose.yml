@@ -1,4 +1,5 @@
-# Sistema completo: PostgreSQL + los 3 microservicios con un solo comando.
+# Sistema completo con un solo comando: PostgreSQL, los 3 microservicios y el
+# API Gateway, que es el único que se publica hacia afuera (puerto 8080).
 #   docker compose up -d --build
 #
 # Las variables ${...} se leen del archivo .env de esta misma carpeta (copiar
@@ -36,8 +37,6 @@ services:
   ms-usuarios:
     build: ./ms-usuarios
     container_name: ms_usuarios
-    ports:
-      - "5001:5001"
     environment:
       # production: DEBUG apagado, sin el recargador de Flask (un solo proceso).
       FLASK_CONTEXT: production
@@ -70,8 +69,6 @@ services:
   ms-vehiculos:
     build: ./ms-vehiculos
     container_name: ms_vehiculos
-    ports:
-      - "5002:5002"
     environment:
       FLASK_CONTEXT: production
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql_servidor:5432/vehiculos_db
@@ -97,8 +94,6 @@ services:
   ms-turnos:
     build: ./ms-turnos
     container_name: ms_turnos
-    ports:
-      - "5003:5003"
     environment:
       FLASK_CONTEXT: production
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql_servidor:5432/turnos_db
@@ -125,6 +120,27 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+    networks:
+      - lubricentro_red
+
+  api-gateway:
+    # Imagen oficial con versión fija, igual que la de PostgreSQL.
+    image: nginx:1.27-alpine
+    ports:
+      # Único puerto de la API publicado en la computadora: los microservicios
+      # solo son accesibles desde la red interna, a través del gateway.
+      - "8080:80"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      # nginx resuelve los nombres de los servicios al arrancar: deben existir y
+      # estar sanos antes.
+      ms-usuarios:
+        condition: service_healthy
+      ms-vehiculos:
+        condition: service_healthy
+      ms-turnos:
+        condition: service_healthy
     networks:
       - lubricentro_red
 
