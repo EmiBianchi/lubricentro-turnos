@@ -3,7 +3,8 @@ from unittest.mock import Mock, patch
 
 import requests
 
-from app.services.cliente_vehiculos import ClienteVehiculosHTTP
+from app.services.circuit_breaker import CircuitBreaker
+from app.services.cliente_vehiculos import ClienteVehiculosHTTP, ClienteVehiculosProtegido
 from app.services.excepciones import ServicioVehiculosNoDisponible
 
 URL_BASE = "http://ms-vehiculos:5002"
@@ -59,3 +60,33 @@ class ClienteVehiculosHTTPTestCase(unittest.TestCase):
         get.return_value = respuesta_http({"error": "falla"}, codigo=500)
         with self.assertRaises(ServicioVehiculosNoDisponible):
             self.cliente.obtener_vehiculo(10, "token")
+
+
+class ClienteVehiculosProtegidoTestCase(unittest.TestCase):
+    """El cliente protegido delega en el cliente real a través del Circuit Breaker."""
+
+    def setUp(self):
+        self.cliente_real = Mock()
+        self.circuito = CircuitBreaker("ms-vehiculos", fallas_para_abrir=2, segundos_abierto=30)
+        self.cliente = ClienteVehiculosProtegido(self.cliente_real, self.circuito)
+
+    def test_devuelve_lo_que_devuelve_el_cliente_real(self):
+        self.cliente_real.obtener_vehiculo.return_value = {"id": 10}
+        self.assertEqual(self.cliente.obtener_vehiculo(10, "token"), {"id": 10})
+        self.cliente_real.obtener_vehiculo.assert_called_once_with(10, "token")
+
+    def test_un_vehiculo_inexistente_no_cuenta_como_falla(self):
+        self.cliente_real.obtener_vehiculo.return_value = None
+        for _ in range(3):
+            self.cliente.obtener_vehiculo(999, "token")
+        self.assertEqual(self.circuito.estado, CircuitBreaker.CERRADO)
+
+    def test_con_el_circuito_abierto_lanza_servicio_no_disponible_sin_consultar(self):
+        self.cliente_real.obtener_vehiculo.side_effect = ServicioVehiculosNoDisponible()
+        for _ in range(2):
+            with self.assertRaises(ServicioVehiculosNoDisponible):
+                self.cliente.obtener_vehiculo(10, "token")
+        self.cliente_real.obtener_vehiculo.reset_mock()
+        with self.assertRaises(ServicioVehiculosNoDisponible):
+            self.cliente.obtener_vehiculo(10, "token")
+        self.cliente_real.obtener_vehiculo.assert_not_called()
