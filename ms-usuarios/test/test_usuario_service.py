@@ -7,7 +7,7 @@ from app.services.usuario_service import ROLES_INICIALES, UsuarioService
 
 
 class RepositorioUsuariosFalso:
-    """Doble de prueba en memoria: permite probar UsuarioService sin base de datos (DIP)."""
+    """Doble de prueba en memoria: permite probar UsuarioService sin base de datos."""
 
     def __init__(self):
         self.usuarios = []

@@ -6,7 +6,7 @@ from flask_jwt_extended import JWTManager, get_jwt, verify_jwt_in_request
 def rol_requerido(*roles_permitidos: str):
     """Decorador que restringe un endpoint a ciertos roles (HU-04).
 
-    Evita repetir "if rol != ..." en cada endpoint (DRY) y deja la regla visible
+    Evita repetir "if rol != ..." en cada endpoint y deja la regla visible
     en la firma del recurso. Sin token o con token inválido responde 401; con
     un token válido de otro rol, 403.
 

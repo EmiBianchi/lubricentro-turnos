@@ -6,7 +6,7 @@ from app.services.vehiculo_service import VehiculoService
 
 
 class RepositorioVehiculosFalso:
-    """Doble de prueba en memoria: permite probar VehiculoService sin base de datos (DIP)."""
+    """Doble de prueba en memoria: permite probar VehiculoService sin base de datos."""
 
     def __init__(self):
         self.vehiculos = []

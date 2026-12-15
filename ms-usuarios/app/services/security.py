@@ -6,9 +6,9 @@ from werkzeug.security import check_password_hash, generate_password_hash
 class Encriptador(ABC):
     """Contrato para cifrar contraseñas.
 
-    Los servicios dependen de esta abstracción (DIP). Si el algoritmo queda
-    comprometido se agrega otra subclase sin tocar los servicios (OCP), y
-    cualquier subclase reemplaza a otra sin cambios en quien la usa (LSP).
+    Los servicios dependen de esta abstracción. Si el algoritmo queda
+    comprometido se agrega otra subclase sin tocar los servicios, y
+    cualquier subclase reemplaza a otra sin cambios en quien la usa.
     """
 
     @abstractmethod

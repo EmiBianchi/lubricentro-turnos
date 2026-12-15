@@ -5,7 +5,7 @@ from app.services.excepciones import PatenteYaRegistrada, VehiculoAjeno, Vehicul
 class VehiculoService:
     """Casos de uso de vehículos.
 
-    Recibe el repositorio por constructor (DIP): en ejecución se inyecta el real
+    Recibe el repositorio por constructor: en ejecución se inyecta el real
     (ver fabrica.py) y en los tests, un doble en memoria.
     """
 
@@ -31,7 +31,7 @@ class VehiculoService:
         """Busca un vehículo activo y verifica que pertenezca al cliente.
 
         Punto único de control de propiedad: modificar y dar de baja lo reutilizan
-        en lugar de repetir la verificación (DRY).
+        en lugar de repetir la verificación.
 
         :return: el vehículo.
         :raises VehiculoNoEncontrado: si no existe o ya fue dado de baja.

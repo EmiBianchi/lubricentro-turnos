@@ -6,7 +6,7 @@ ROL_ADMIN = "admin"
 
 class Rol(db.Model):
     """Rol de aplicación (no de base de datos). Se modela como tabla para poder
-    agregar roles nuevos sin modificar el código de Usuario (OCP)."""
+    agregar roles nuevos sin modificar el código de Usuario."""
 
     __tablename__ = "roles"
 

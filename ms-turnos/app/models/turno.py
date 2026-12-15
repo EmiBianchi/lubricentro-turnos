@@ -5,7 +5,7 @@ from app.models.soft_delete_mixin import SoftDeleteMixin
 
 class Turno(AuditMixin, SoftDeleteMixin, db.Model):
     """Reserva de un vehículo en un box. No valida: las validaciones de entrada
-    viven en mapping y las reglas de negocio en services (SRP)."""
+    viven en mapping y las reglas de negocio en services."""
 
     __tablename__ = "turnos"
 

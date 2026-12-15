@@ -9,7 +9,7 @@ from app.services.excepciones import (
 )
 
 # Traducción de errores de negocio a HTTP en un único lugar: una regla nueva se
-# agrega como otra entrada del diccionario, sin modificar los manejadores (OCP).
+# agrega como otra entrada del diccionario, sin modificar los manejadores.
 CODIGOS_HTTP = {
     EmailYaRegistrado: 409,
     CredencialesInvalidas: 401,

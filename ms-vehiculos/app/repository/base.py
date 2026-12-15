@@ -7,7 +7,7 @@ from app.models.audit_mixin import ahora
 class RepositorioLectura(ABC):
     """Operaciones de consulta comunes a cualquier modelo.
 
-    Lectura y escritura están separadas (ISP): cada repositorio hereda solo las
+    Lectura y escritura están separadas: cada repositorio hereda solo las
     capacidades que necesita, en lugar de una interfaz CRUD completa.
     """
 
@@ -46,7 +46,7 @@ class RepositorioEscritura(ABC):
 class RepositorioBorrado(ABC):
     """Baja lógica (soft delete) común a los modelos que heredan SoftDeleteMixin.
 
-    Separada de la escritura (ISP): un repositorio que no admite bajas no hereda
+    Separada de la escritura: un repositorio que no admite bajas no hereda
     un eliminar() que no podría cumplir.
     """
 

@@ -4,7 +4,7 @@ from app.models.audit_mixin import AuditMixin
 
 class Usuario(AuditMixin, db.Model):
     """Datos persistidos de un usuario. No cifra ni valida: el cifrado vive en
-    services/security.py para que el modelo tenga una sola responsabilidad (SRP)."""
+    services/security.py para que el modelo tenga una sola responsabilidad."""
 
     __tablename__ = "usuarios"
 

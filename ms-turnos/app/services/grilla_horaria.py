@@ -14,7 +14,7 @@ class GrillaHoraria:
 
     Único lugar donde se definen días, franjas, duración y cantidad de boxes:
     disponibilidad, reservas y reglas por tipo de vehículo la consultan en vez de
-    repetir los horarios (DRY). Cambiar el horario de atención es tocar solo aquí.
+    repetir los horarios. Cambiar el horario de atención es tocar solo aquí.
     """
 
     cantidad_boxes = 2

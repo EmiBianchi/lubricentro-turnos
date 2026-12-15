@@ -21,7 +21,7 @@ from app.services.reloj import Reloj
 class TurnoService:
     """Casos de uso de turnos.
 
-    Recibe sus dependencias por constructor (DIP): en ejecución se inyectan las
+    Recibe sus dependencias por constructor: en ejecución se inyectan las
     reales (ver fabrica.py) y en los tests, dobles en memoria y un reloj fijo.
     """
 
