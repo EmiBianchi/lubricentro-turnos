@@ -23,4 +23,10 @@ EXPOSE 5002
 # El contenedor solo atiende la API. Las migraciones (y en ms-usuarios la carga
 # del admin) son procesos de administración que docker-compose.yml ejecuta aparte,
 # con la misma imagen, antes de levantar este servicio.
-CMD ["python", "app.py"]
+#
+# Gunicorn es un servidor WSGI de producción; el de Flask (app.py) es solo para
+# desarrollo, como advierte el propio Flask. El puerto sale de PUERTO y la
+# cantidad de procesos de WEB_CONCURRENCY, que Gunicorn lee por su cuenta. Con "exec",
+# Gunicorn es el proceso principal y recibe el SIGTERM de "docker compose stop":
+# deja de aceptar pedidos y termina los que están en curso antes de salir.
+CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:$PUERTO --graceful-timeout 10 'app:create_app()'"]
