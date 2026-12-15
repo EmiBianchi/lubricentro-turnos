@@ -5,6 +5,10 @@ vehículo (ms-vehiculos) y reserva de un turno (ms-turnos). La reserva es la pru
 de integración: ms-turnos solo puede completarla si le consulta el vehículo a
 ms-vehiculos por la red de Docker.
 
+Todos los pedidos van al API Gateway (http://localhost:8080), como haría cualquier
+cliente: los microservicios no publican puertos hacia afuera. Para otra dirección
+se define la variable GATEWAY_URL.
+
 Uso (con el sistema levantado):  python scripts/verificar_integracion.py
 
 Solo usa la biblioteca estándar de Python: se ejecuta sin activar ningún entorno
@@ -12,6 +16,7 @@ virtual. Al terminar cancela el turno y da de baja el vehículo de prueba para n
 dejar ocupado un box.
 """
 import json
+import os
 import random
 import string
 import sys
@@ -19,9 +24,8 @@ from datetime import date, timedelta
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-USUARIOS = "http://localhost:5001/api/v1"
-VEHICULOS = "http://localhost:5002/api/v1"
-TURNOS = "http://localhost:5003/api/v1"
+GATEWAY = os.getenv("GATEWAY_URL", "http://localhost:8080")
+API = f"{GATEWAY}/api/v1"
 
 DOMINGO = 6
 # Un id que nunca va a pertenecer al cliente de prueba recién creado.
@@ -80,7 +84,7 @@ def proximo_horario_libre(token: str) -> tuple[str, str]:
         if fecha.weekday() == DOMINGO:
             continue
         disponibilidad = paso(f"Consultar disponibilidad del {fecha}", 200, "GET",
-                              f"{TURNOS}/turnos/disponibilidad?fecha={fecha}", token=token)
+                              f"{API}/turnos/disponibilidad?fecha={fecha}", token=token)
         libres = [h for h in disponibilidad["horarios"] if h["boxes_libres"] > 0]
         if libres:
             return fecha.isoformat(), libres[0]["hora"]
@@ -97,27 +101,30 @@ def main() -> None:
     password = "clave-de-prueba"
     patente = f"{letras[:2]}{sufijo[:3]}{letras[2:]}"
 
-    print("Verificando la integración de los microservicios...\n")
+    print(f"Verificando la integración de los microservicios a través de {GATEWAY}...\n")
     try:
-        paso("Registrar cliente en ms-usuarios", 201, "POST", f"{USUARIOS}/usuarios",
-             {"nombre": "Cliente de prueba", "email": email, "password": password})
+        for servicio in ("usuarios", "vehiculos", "turnos"):
+            paso(f"Health check de ms-{servicio}", 200, "GET", f"{API}/health/{servicio}")
     except URLError:
-        print("[ERROR] No se pudo conectar con ms-usuarios (localhost:5001).")
+        print(f"[ERROR] No se pudo conectar con el API Gateway ({GATEWAY}).")
         print("        ¿Está levantado el sistema? Revisar con: docker compose ps")
         sys.exit(1)
 
-    token = paso("Iniciar sesión en ms-usuarios", 200, "POST", f"{USUARIOS}/auth/login",
+    paso("Registrar cliente en ms-usuarios", 201, "POST", f"{API}/usuarios",
+         {"nombre": "Cliente de prueba", "email": email, "password": password})
+
+    token = paso("Iniciar sesión en ms-usuarios", 200, "POST", f"{API}/auth/login",
                  {"email": email, "password": password})["access_token"]
 
     vehiculo = paso("Registrar vehículo en ms-vehiculos (con el token de ms-usuarios)", 201,
-                    "POST", f"{VEHICULOS}/vehiculos",
+                    "POST", f"{API}/vehiculos",
                     {"patente": patente, "tipo": "auto", "marca": "Fiat",
                      "modelo": "Cronos", "anio": 2022}, token)
 
     fecha, hora = proximo_horario_libre(token)
 
     turno = paso(f"Reservar turno en ms-turnos el {fecha} a las {hora}", 201, "POST",
-                 f"{TURNOS}/turnos",
+                 f"{API}/turnos",
                  {"vehiculo_id": vehiculo["id"], "fecha": fecha, "hora": hora}, token)
     # La patente y el tipo no viajan en el pedido de reserva: si están en el turno es
     # porque ms-turnos se los pidió a ms-vehiculos.
@@ -128,13 +135,13 @@ def main() -> None:
           f"y el tipo {turno['tipo_vehiculo']}; box asignado: {turno['box']}")
 
     paso("Reservar con un vehículo que no es del cliente (ms-vehiculos no lo devuelve)",
-         404, "POST", f"{TURNOS}/turnos",
+         404, "POST", f"{API}/turnos",
          {"vehiculo_id": VEHICULO_INEXISTENTE, "fecha": fecha, "hora": hora}, token)
 
-    paso("Cancelar el turno de prueba", 204, "DELETE", f"{TURNOS}/turnos/{turno['id']}",
+    paso("Cancelar el turno de prueba", 204, "DELETE", f"{API}/turnos/{turno['id']}",
          token=token)
     paso("Dar de baja el vehículo de prueba", 204, "DELETE",
-         f"{VEHICULOS}/vehiculos/{vehiculo['id']}", token=token)
+         f"{API}/vehiculos/{vehiculo['id']}", token=token)
 
     print("\nIntegración verificada: ms-turnos se comunica correctamente con ms-vehiculos.")
 
