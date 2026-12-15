@@ -55,6 +55,15 @@ services:
       # en el primer arranque mientras PostgreSQL todavía se está iniciando.
       postgres:
         condition: service_healthy
+    healthcheck:
+      # Health Check API: Docker marca el contenedor como "healthy" solo cuando
+      # el servicio responde y llega a su base. La imagen slim no trae curl, por
+      # eso la consulta se hace con Python.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001/api/v1/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     networks:
       - lubricentro_red
 
@@ -73,6 +82,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      # Health Check API: Docker marca el contenedor como "healthy" solo cuando
+      # el servicio responde y llega a su base. La imagen slim no trae curl, por
+      # eso la consulta se hace con Python.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5002/api/v1/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     networks:
       - lubricentro_red
 
@@ -93,9 +111,20 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      # Al reservar, ms-turnos le consulta los vehículos del cliente.
+      # Al reservar, ms-turnos le consulta los vehículos del cliente: arranca
+      # recién cuando ms-vehiculos responde su health check, no solo cuando su
+      # contenedor existe.
       ms-vehiculos:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      # Health Check API: Docker marca el contenedor como "healthy" solo cuando
+      # el servicio responde y llega a su base. La imagen slim no trae curl, por
+      # eso la consulta se hace con Python.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5003/api/v1/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     networks:
       - lubricentro_red
 

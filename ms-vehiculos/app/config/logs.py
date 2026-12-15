@@ -8,6 +8,8 @@ from flask.logging import default_handler
 # Logger de los pedidos HTTP: separado del de la aplicación para poder filtrarlo.
 registro_pedidos = logging.getLogger("pedidos")
 
+RUTA_SALUD = "/api/v1/health"
+
 
 def configurar_logs(app: Flask, servicio: str) -> None:
     """Envía todos los logs a la salida estándar con un formato común.
@@ -36,6 +38,9 @@ def configurar_logs(app: Flask, servicio: str) -> None:
 
     @app.after_request
     def registrar_pedido(respuesta):
+        # Docker consulta la salud cada pocos segundos: solo interesa cuando falla.
+        if request.path == RUTA_SALUD and respuesta.status_code == 200:
+            return respuesta
         duracion_ms = (time.perf_counter() - g.get("inicio_pedido", time.perf_counter())) * 1000
         # 5xx es una falla del sistema (propia o de otro servicio); 4xx es un
         # pedido inválido del cliente y no requiere atención.
