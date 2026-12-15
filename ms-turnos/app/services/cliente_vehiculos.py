@@ -7,7 +7,7 @@ from app.services.excepciones import ServicioVehiculosNoDisponible
 
 class ClienteVehiculos(ABC):
     """Acceso a los vehículos de ms-vehiculos. TurnoService depende de esta
-    abstracción (DIP): en los tests se reemplaza sin levantar ms-vehiculos."""
+    abstracción: en los tests se reemplaza sin levantar ms-vehiculos."""
 
     @abstractmethod
     def obtener_vehiculo(self, vehiculo_id: int, token: str) -> dict | None:

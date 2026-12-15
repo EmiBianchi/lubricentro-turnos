@@ -5,7 +5,7 @@ from app.services.security import Encriptador
 
 
 class AuthService:
-    """Autenticación de usuarios. Separado de UsuarioService (SRP): emitir tokens
+    """Autenticación de usuarios. Separado de UsuarioService: emitir tokens
     es una responsabilidad distinta de administrar los datos del usuario."""
 
     def __init__(self, usuario_repo, encriptador: Encriptador):

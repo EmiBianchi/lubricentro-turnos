@@ -1,7 +1,7 @@
 """Armado de servicios con sus dependencias concretas (patrón Factory).
 
 Es el único lugar que elige las implementaciones reales; los servicios solo
-conocen lo que reciben por constructor (DIP).
+conocen lo que reciben por constructor.
 """
 from app.repository import VehiculoRepository
 from app.services.vehiculo_service import VehiculoService

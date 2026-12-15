@@ -6,7 +6,7 @@ from app import db
 class RepositorioLectura(ABC):
     """Operaciones de consulta comunes a cualquier modelo.
 
-    Lectura y escritura están separadas (ISP): cada repositorio hereda solo las
+    Lectura y escritura están separadas: cada repositorio hereda solo las
     capacidades que necesita, en lugar de una interfaz CRUD completa.
     """
 

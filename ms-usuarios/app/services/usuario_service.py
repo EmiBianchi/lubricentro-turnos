@@ -8,7 +8,7 @@ ROLES_INICIALES = (ROL_CLIENTE, ROL_ADMIN)
 class UsuarioService:
     """Casos de uso de usuarios.
 
-    Recibe repositorios y encriptador por constructor (DIP): en ejecución se
+    Recibe repositorios y encriptador por constructor: en ejecución se
     inyectan los reales (ver fabrica.py) y en los tests, dobles en memoria.
     """
 
@@ -61,7 +61,7 @@ class UsuarioService:
             self._crear(nombre, email, password, ROL_ADMIN)
 
     def _crear(self, nombre: str, email: str, password: str, nombre_rol: str) -> Usuario:
-        # Alta común a clientes y admin (DRY): solo cambia el rol asignado.
+        # Alta común a clientes y admin: solo cambia el rol asignado.
         usuario = Usuario(
             nombre=nombre,
             email=email,

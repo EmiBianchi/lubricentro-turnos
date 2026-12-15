@@ -45,7 +45,7 @@ def ayer() -> date:
 
 
 class ClienteVehiculosFalso:
-    """Reemplaza a ms-vehiculos en los tests: no hace falta levantarlo (DIP).
+    """Reemplaza a ms-vehiculos en los tests: no hace falta levantarlo.
 
     Identifica al cliente decodificando el token, igual que ms-vehiculos, y solo
     devuelve vehículos de ese cliente: así se prueba de verdad la regla de dueño.

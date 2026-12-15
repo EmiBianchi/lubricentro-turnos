@@ -28,7 +28,7 @@ class HorarioFueraDeGrilla(ErrorDeNegocio):
 class HorarioNoPermitidoParaCamion(ErrorDeNegocio):
 
     def __init__(self, horarios_permitidos: list[time]):
-        # Los horarios llegan desde la grilla para no repetirlos en el mensaje (DRY).
+        # Los horarios llegan desde la grilla para no repetirlos en el mensaje.
         permitidos = " o ".join(f"{hora:%H:%M}" for hora in horarios_permitidos)
         super().__init__(f"Los camiones solo pueden reservar a las {permitidos}.")
 

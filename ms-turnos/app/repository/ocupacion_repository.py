@@ -6,7 +6,7 @@ from app.repository.base import RepositorioLectura
 
 
 class OcupacionRepository(RepositorioLectura):
-    """Solo lectura (ISP): las ocupaciones se crean y se borran a través de su
+    """Solo lectura: las ocupaciones se crean y se borran a través de su
     turno (composición), nunca por separado."""
 
     modelo = Ocupacion

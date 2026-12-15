@@ -6,7 +6,7 @@ from app.models.tipo_vehiculo import TipoVehiculo
 
 class Vehiculo(AuditMixin, SoftDeleteMixin, db.Model):
     """Datos persistidos de un vehículo. No valida: las validaciones de entrada
-    viven en mapping y las reglas de negocio en services (SRP)."""
+    viven en mapping y las reglas de negocio en services."""
 
     __tablename__ = "vehiculos"
 

@@ -15,7 +15,7 @@ class VehiculoSchema(ma.Schema):
     """Convierte Vehiculo <-> JSON y valida los datos de entrada.
 
     Registrar (HU-05) y modificar (HU-07) usan este mismo schema: así se aplican
-    exactamente las mismas validaciones en ambos casos sin repetirlas (DRY).
+    exactamente las mismas validaciones en ambos casos sin repetirlas.
     """
 
     id = fields.Integer(dump_only=True)

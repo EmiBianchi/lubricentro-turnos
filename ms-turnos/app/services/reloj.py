@@ -6,7 +6,7 @@ HORA_ARGENTINA = timezone(timedelta(hours=-3))
 
 
 class Reloj:
-    """Fuente de "ahora" inyectada en TurnoService (DIP): los tests la reemplazan
+    """Fuente de "ahora" inyectada en TurnoService: los tests la reemplazan
     por un reloj fijo para probar fechas y horarios pasados (RN-08)."""
 
     def ahora(self) -> datetime:

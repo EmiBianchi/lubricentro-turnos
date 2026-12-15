@@ -12,9 +12,9 @@ from app.services.grilla_horaria import Franja, GrillaHoraria
 class ReglaReserva(ABC):
     """Qué horario puede pedir un tipo de vehículo y qué casilleros ocupa.
 
-    TurnoService solo conoce esta abstracción (DIP) y usa cualquier subclase sin
-    preguntar cuál es (LSP): cada tipo de vehículo con otra regla es una clase
-    nueva, sin modificar el servicio (OCP).
+    TurnoService solo conoce esta abstracción y usa cualquier subclase sin
+    preguntar cuál es: cada tipo de vehículo con otra regla es una clase
+    nueva, sin modificar el servicio.
     """
 
     @abstractmethod
@@ -55,7 +55,7 @@ class ReglaTurnoCamion(ReglaReserva):
 class FabricaReglas:
     """Elige la regla según el tipo de vehículo (patrón Factory)."""
 
-    # Un tipo nuevo con otra regla es una entrada más en el diccionario (OCP).
+    # Un tipo nuevo con otra regla es una entrada más en el diccionario.
     _REGLAS = {
         "moto": ReglaTurnoComun,
         "auto": ReglaTurnoComun,

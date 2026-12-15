@@ -93,12 +93,12 @@ AuthService --> UsuarioRepository
 AuthService --> Encriptador
 
 note right of Encriptador
-  OCP / LSP: cambiar el algoritmo de cifrado
+  Cambiar el algoritmo de cifrado
   implica agregar otra subclase, sin modificar los servicios.
 end note
 
 note bottom of UsuarioService
-  DIP: recibe repositorios y encriptador
+  Recibe repositorios y encriptador
   por constructor (inyección de dependencias).
 end note
 @enduml

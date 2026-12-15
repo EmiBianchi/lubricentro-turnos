@@ -156,13 +156,13 @@ note right of Ocupacion
 end note
 
 note bottom of ReglaReserva
-  OCP / LSP: TurnoService trabaja con cualquier
+  TurnoService trabaja con cualquier
   ReglaReserva. Un nuevo tipo de vehículo con otra
   regla es una subclase nueva, sin modificar el servicio.
 end note
 
 note right of ClienteVehiculos
-  DIP: TurnoService depende de la abstracción.
+  TurnoService depende de la abstracción.
   En los tests se reemplaza por un cliente falso
   y no hace falta levantar ms-vehiculos.
 end note

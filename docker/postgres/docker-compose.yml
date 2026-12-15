@@ -1,7 +1,7 @@
 # Servidor PostgreSQL compartido por los tres microservicios.
 # Cada microservicio usa su propia base de datos dentro de este servidor
 # (ver init/01-crear-bases.sql): se mantiene la independencia de datos
-# sin administrar tres contenedores de base de datos (KISS).
+# sin administrar tres contenedores de base de datos.
 services:
   postgres:
     image: postgres:16.2-bullseye
@@ -11,7 +11,7 @@ services:
       # computadora ya está ocupado, se cambia POSTGRES_PORT en el .env.
       - "${POSTGRES_PORT}:5432"
     environment:
-      # Credenciales leídas del .env: no quedan escritas en el código (12-Factor).
+      # Credenciales leídas del .env: no quedan escritas en el código.
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:

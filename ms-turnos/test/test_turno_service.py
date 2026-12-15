@@ -37,7 +37,7 @@ class RelojFijo:
 
 
 class RepositorioOcupacionesFalso:
-    """Doble de prueba en memoria: permite probar TurnoService sin base de datos (DIP)."""
+    """Doble de prueba en memoria: permite probar TurnoService sin base de datos."""
 
     def __init__(self):
         self.ocupaciones = []
@@ -82,7 +82,7 @@ class RepositorioTurnosFalso:
 
 
 class ClienteVehiculosFalso:
-    """Reemplaza la consulta HTTP a ms-vehiculos (DIP): devuelve el vehículo solo
+    """Reemplaza la consulta HTTP a ms-vehiculos: devuelve el vehículo solo
     si está en el diccionario, como si ms-vehiculos lo hubiera encontrado."""
 
     def __init__(self, vehiculos: dict):

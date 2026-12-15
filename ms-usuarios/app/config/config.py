@@ -5,7 +5,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 # El .env está en la raíz del microservicio (ms-usuarios/.env). Las credenciales
-# se leen del entorno y nunca quedan escritas en el código (12-Factor, RNF-07).
+# se leen del entorno y nunca quedan escritas en el código (RNF-07).
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 
