@@ -70,6 +70,24 @@ class ReservarTurnoComunTestCase(CasoBase):
         self.ms_vehiculos.caido = True
         self.assertEqual(self.reservar().status_code, 503)
 
+    def test_tras_varias_fallas_seguidas_no_vuelve_a_consultar_a_ms_vehiculos(self):
+        self.ms_vehiculos.caido = True
+        fallas_para_abrir = self.app.config["VEHICULOS_FALLAS_PARA_ABRIR"]
+        for _ in range(fallas_para_abrir):
+            self.reservar()
+        respuesta = self.reservar()
+        self.assertEqual(respuesta.status_code, 503)
+        self.assertEqual(self.ms_vehiculos.consultas, fallas_para_abrir)
+
+    def test_el_circuito_abierto_se_mantiene_entre_pedidos_distintos(self):
+        self.ms_vehiculos.caido = True
+        for _ in range(self.app.config["VEHICULOS_FALLAS_PARA_ABRIR"]):
+            self.reservar(usuario_id=1, vehiculo_id=AUTO_DEL_CLIENTE_1)
+        self.ms_vehiculos.caido = False
+        # Otro cliente, otro pedido: el circuito sigue abierto y responde 503 al instante.
+        respuesta = self.reservar(usuario_id=2, vehiculo_id=AUTO_DEL_CLIENTE_2)
+        self.assertEqual(respuesta.status_code, 503)
+
     def test_asigna_automaticamente_el_box_1_y_luego_el_box_2(self):
         primero = self.reservar(usuario_id=1, vehiculo_id=AUTO_DEL_CLIENTE_1)
         segundo = self.reservar(usuario_id=2, vehiculo_id=AUTO_DEL_CLIENTE_2)

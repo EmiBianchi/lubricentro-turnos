@@ -54,11 +54,15 @@ class ClienteVehiculosFalso:
     def __init__(self):
         self.vehiculos = []
         self.caido = False
+        # Cuántas veces se consultó: permite comprobar que el Circuit Breaker abierto
+        # ya no llama a ms-vehiculos.
+        self.consultas = 0
 
     def agregar(self, id: int, usuario_id: int, tipo: str = "auto", patente: str = "AB123CD"):
         self.vehiculos.append({"id": id, "usuario_id": usuario_id, "tipo": tipo, "patente": patente})
 
     def obtener_vehiculo(self, vehiculo_id: int, token: str) -> dict | None:
+        self.consultas += 1
         if self.caido:
             raise ServicioVehiculosNoDisponible()
         usuario_id = int(decode_token(token)["sub"])
