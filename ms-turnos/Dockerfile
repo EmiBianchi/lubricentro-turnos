@@ -20,7 +20,7 @@ COPY . .
 
 EXPOSE 5003
 
-# Primero se aplican las migraciones pendientes (crea o actualiza las tablas) y
-# después arranca la API. "exec" reemplaza al shell por Python: el contenedor
-# queda con un único proceso, que es el que recibe la señal de "docker compose stop".
-CMD ["sh", "-c", "flask db upgrade && exec python app.py"]
+# El contenedor solo atiende la API. Las migraciones (y en ms-usuarios la carga
+# del admin) son procesos de administración que docker-compose.yml ejecuta aparte,
+# con la misma imagen, antes de levantar este servicio.
+CMD ["python", "app.py"]
