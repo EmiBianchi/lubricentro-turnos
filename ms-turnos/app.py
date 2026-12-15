@@ -7,4 +7,4 @@ app = create_app()
 
 if __name__ == "__main__":
     # 0.0.0.0: acepta conexiones de otras máquinas y contenedores, no solo de localhost.
-    app.run(host="0.0.0.0", port=int(os.getenv("PUERTO", "5003")))
+    app.run(host="0.0.0.0", port=int(os.environ["PUERTO"]))

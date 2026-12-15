@@ -6,7 +6,7 @@ from flask_marshmallow import Marshmallow
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 
-from app.config import factory
+from app.config import factory, verificar_configuracion
 
 # Extensiones creadas una sola vez a nivel de módulo y vinculadas a la app en
 # create_app (inyección): cualquier capa las importa sin crear instancias nuevas.
@@ -26,6 +26,9 @@ def create_app(entorno: str | None = None) -> Flask:
     entorno = entorno or os.getenv("FLASK_CONTEXT", "development")
     app = Flask(__name__)
     app.config.from_object(factory(entorno))
+    # Antes de inicializar las extensiones: así el error nombra la variable que
+    # falta en lugar de fallar más adelante al conectarse a la base.
+    verificar_configuracion(app.config)
 
     db.init_app(app)
     migrate.init_app(app, db)
