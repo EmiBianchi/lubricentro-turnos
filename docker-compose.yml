@@ -43,7 +43,7 @@ services:
       FLASK_CONTEXT: production
       # El host es el nombre del contenedor de la base, no localhost: dentro de un
       # contenedor, localhost es el propio contenedor. Puerto interno 5432.
-      PROD_DATABASE_URI: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql_servidor:5432/usuarios_db
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql_servidor:5432/usuarios_db
       PUERTO: 5001
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Falta JWT_SECRET_KEY en el .env}
       JWT_EXPIRA_MINUTOS: ${JWT_EXPIRA_MINUTOS:-60}
@@ -65,7 +65,7 @@ services:
       - "5002:5002"
     environment:
       FLASK_CONTEXT: production
-      PROD_DATABASE_URI: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql_servidor:5432/vehiculos_db
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql_servidor:5432/vehiculos_db
       PUERTO: 5002
       # Una sola variable para los tres servicios: es imposible que las claves
       # difieran y que ms-vehiculos rechace los tokens emitidos por ms-usuarios.
@@ -83,12 +83,12 @@ services:
       - "5003:5003"
     environment:
       FLASK_CONTEXT: production
-      PROD_DATABASE_URI: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql_servidor:5432/turnos_db
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql_servidor:5432/turnos_db
       PUERTO: 5003
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Falta JWT_SECRET_KEY en el .env}
       # Nombre del servicio en la red compartida: Docker lo traduce a la IP del
-      # contenedor de ms-vehiculos. Es la misma variable que en local apunta a
-      # localhost:5002, por eso el código no cambia entre un entorno y otro.
+      # contenedor de ms-vehiculos. En desarrollo local la misma variable apunta a
+      # localhost:5002: cambia el valor, no el código.
       VEHICULOS_URL: http://ms-vehiculos:5002
     depends_on:
       postgres:
