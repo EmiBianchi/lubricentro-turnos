@@ -10,6 +10,45 @@
 # container_name, así que Docker impide tenerlos encendidos a la vez: se baja uno
 # antes de subir el otro y nunca hay dos servidores escribiendo la misma carpeta data.
 
+# Variables de cada microservicio. Se definen una vez y las usan dos servicios:
+# el que atiende la API y el proceso de administración que prepara su base.
+x-entorno-usuarios: &entorno-usuarios
+  # production: DEBUG apagado, sin el recargador de Flask.
+  FLASK_CONTEXT: production
+  # El host es el nombre del contenedor de la base, no localhost: dentro de un
+  # contenedor, localhost es el propio contenedor. Puerto interno 5432.
+  DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql_servidor:5432/usuarios_db
+  PUERTO: 5001
+  JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Falta JWT_SECRET_KEY en el .env}
+  JWT_EXPIRA_MINUTOS: ${JWT_EXPIRA_MINUTOS:-60}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  ADMIN_NOMBRE: ${ADMIN_NOMBRE:-Administrador}
+  ADMIN_EMAIL: ${ADMIN_EMAIL:?Falta ADMIN_EMAIL en el .env}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Falta ADMIN_PASSWORD en el .env}
+
+x-entorno-vehiculos: &entorno-vehiculos
+  FLASK_CONTEXT: production
+  DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql_servidor:5432/vehiculos_db
+  PUERTO: 5002
+  # Una sola variable para los tres servicios: es imposible que las claves
+  # difieran y que ms-vehiculos rechace los tokens emitidos por ms-usuarios.
+  JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Falta JWT_SECRET_KEY en el .env}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+x-entorno-turnos: &entorno-turnos
+  FLASK_CONTEXT: production
+  DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql_servidor:5432/turnos_db
+  PUERTO: 5003
+  JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Falta JWT_SECRET_KEY en el .env}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  # Nombre del servicio en la red compartida: Docker lo traduce a la IP del
+  # contenedor de ms-vehiculos. En desarrollo local la misma variable apunta a
+  # localhost:5002: cambia el valor, no el código.
+  VEHICULOS_URL: http://ms-vehiculos:5002
+  # Circuit Breaker: fallas seguidas que lo abren y segundos hasta volver a probar.
+  VEHICULOS_FALLAS_PARA_ABRIR: ${VEHICULOS_FALLAS_PARA_ABRIR:-3}
+  VEHICULOS_SEGUNDOS_ABIERTO: ${VEHICULOS_SEGUNDOS_ABIERTO:-30}
+
 services:
   postgres:
     image: postgres:16.2-bullseye
@@ -34,26 +73,30 @@ services:
     networks:
       - lubricentro_red
 
+  usuarios-migraciones:
+    # Proceso de administración: usa la misma imagen y las mismas variables que
+    # la API, se ejecuta una vez por despliegue y termina. Aplica las migraciones
+    # pendientes y crea roles y administrador (ambos idempotentes). Así el
+    # servidor web nunca modifica la base al arrancar o al escalarse.
+    build: ./ms-usuarios
+    command: sh -c "flask db upgrade && flask crear-admin"
+    environment: *entorno-usuarios
+    depends_on:
+      # Espera a que la base acepte conexiones: si no, la migración falla en el
+      # primer arranque mientras PostgreSQL todavía se está iniciando.
+      postgres:
+        condition: service_healthy
+    networks:
+      - lubricentro_red
+
   ms-usuarios:
     build: ./ms-usuarios
     container_name: ms_usuarios
-    environment:
-      # production: DEBUG apagado, sin el recargador de Flask (un solo proceso).
-      FLASK_CONTEXT: production
-      # El host es el nombre del contenedor de la base, no localhost: dentro de un
-      # contenedor, localhost es el propio contenedor. Puerto interno 5432.
-      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql_servidor:5432/usuarios_db
-      PUERTO: 5001
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Falta JWT_SECRET_KEY en el .env}
-      JWT_EXPIRA_MINUTOS: ${JWT_EXPIRA_MINUTOS:-60}
-      ADMIN_NOMBRE: ${ADMIN_NOMBRE:-Administrador}
-      ADMIN_EMAIL: ${ADMIN_EMAIL:?Falta ADMIN_EMAIL en el .env}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Falta ADMIN_PASSWORD en el .env}
+    environment: *entorno-usuarios
     depends_on:
-      # Espera a que la base acepte conexiones: si no, "flask db upgrade" falla
-      # en el primer arranque mientras PostgreSQL todavía se está iniciando.
-      postgres:
-        condition: service_healthy
+      # La API arranca recién cuando su base quedó migrada.
+      usuarios-migraciones:
+        condition: service_completed_successfully
     healthcheck:
       # Health Check API: Docker marca el contenedor como "healthy" solo cuando
       # el servicio responde y llega a su base. La imagen slim no trae curl, por
@@ -66,23 +109,27 @@ services:
     networks:
       - lubricentro_red
 
+  vehiculos-migraciones:
+    build: ./ms-vehiculos
+    command: flask db upgrade
+    environment: *entorno-vehiculos
+    depends_on:
+      # Espera a que la base acepte conexiones: si no, la migración falla en el
+      # primer arranque mientras PostgreSQL todavía se está iniciando.
+      postgres:
+        condition: service_healthy
+    networks:
+      - lubricentro_red
+
   ms-vehiculos:
     build: ./ms-vehiculos
     container_name: ms_vehiculos
-    environment:
-      FLASK_CONTEXT: production
-      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql_servidor:5432/vehiculos_db
-      PUERTO: 5002
-      # Una sola variable para los tres servicios: es imposible que las claves
-      # difieran y que ms-vehiculos rechace los tokens emitidos por ms-usuarios.
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Falta JWT_SECRET_KEY en el .env}
+    environment: *entorno-vehiculos
     depends_on:
-      postgres:
-        condition: service_healthy
+      # La API arranca recién cuando su base quedó migrada.
+      vehiculos-migraciones:
+        condition: service_completed_successfully
     healthcheck:
-      # Health Check API: Docker marca el contenedor como "healthy" solo cuando
-      # el servicio responde y llega a su base. La imagen slim no trae curl, por
-      # eso la consulta se hace con Python.
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5002/api/v1/health', timeout=3)"]
       interval: 15s
       timeout: 5s
@@ -91,30 +138,32 @@ services:
     networks:
       - lubricentro_red
 
+  turnos-migraciones:
+    build: ./ms-turnos
+    command: flask db upgrade
+    environment: *entorno-turnos
+    depends_on:
+      # Espera a que la base acepte conexiones: si no, la migración falla en el
+      # primer arranque mientras PostgreSQL todavía se está iniciando.
+      postgres:
+        condition: service_healthy
+    networks:
+      - lubricentro_red
+
   ms-turnos:
     build: ./ms-turnos
     container_name: ms_turnos
-    environment:
-      FLASK_CONTEXT: production
-      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql_servidor:5432/turnos_db
-      PUERTO: 5003
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Falta JWT_SECRET_KEY en el .env}
-      # Nombre del servicio en la red compartida: Docker lo traduce a la IP del
-      # contenedor de ms-vehiculos. En desarrollo local la misma variable apunta a
-      # localhost:5002: cambia el valor, no el código.
-      VEHICULOS_URL: http://ms-vehiculos:5002
+    environment: *entorno-turnos
     depends_on:
-      postgres:
-        condition: service_healthy
+      # La API arranca recién cuando su base quedó migrada.
+      turnos-migraciones:
+        condition: service_completed_successfully
       # Al reservar, ms-turnos le consulta los vehículos del cliente: arranca
       # recién cuando ms-vehiculos responde su health check, no solo cuando su
       # contenedor existe.
       ms-vehiculos:
         condition: service_healthy
     healthcheck:
-      # Health Check API: Docker marca el contenedor como "healthy" solo cuando
-      # el servicio responde y llega a su base. La imagen slim no trae curl, por
-      # eso la consulta se hace con Python.
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5003/api/v1/health', timeout=3)"]
       interval: 15s
       timeout: 5s
